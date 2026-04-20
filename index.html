@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Карьерный путь — VK Mini App</title>
+    <!-- ПРАВИЛЬНОЕ ПОДКЛЮЧЕНИЕ VK BRIDGE (по документации) -->
+    <script src="https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+        body {
+            min-height: 100vh;
+            font-family: -apple-system, 'Segoe UI', system-ui, sans-serif;
+            padding: 16px;
+            transition: background 0.5s ease;
+        }
+        body.level-1 { background: linear-gradient(145deg, #0a2f1e 0%, #0c3322 100%); }
+        body.level-2 { background: linear-gradient(145deg, #2a1f0a 0%, #33220c 100%); }
+        body.level-3 { background: linear-gradient(145deg, #1a1a2e 0%, #16213e 100%); }
+        body.level-4 { background: linear-gradient(145deg, #1e2a3a 0%, #0f172a 100%); }
+        body.level-5 { background: linear-gradient(145deg, #3a2a1e 0%, #33220c 100%); }
+        body.level-6 { background: linear-gradient(145deg, #1e3a3a 0%, #0f2a2a 100%); }
+        body.level-7 { background: linear-gradient(145deg, #3a1e3a 0%, #2a0f2a 100%); }
+        body.level-8 { background: linear-gradient(145deg, #2a3a4a 0%, #1a2a3a 100%); }
+        body.level-9 { background: linear-gradient(145deg, #4a3a2a 0%, #3a2a1a 100%); }
+        body.level-10 { background: linear-gradient(145deg, #4a2a1e 0%, #3a1a0e 100%); }
+        .app-container { max-width: 550px; margin: 0 auto; }
+        .tabs {
+            display: flex;
+            gap: 6px;
+            margin-bottom: 16px;
+            background: rgba(0,0,0,0.4);
+            border-radius: 60px;
+            padding: 5px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .tab-btn {
+            background: transparent;
+            border: none;
+            padding: 8px 14px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            border-radius: 40px;
+            color: #a0b3d9;
+            cursor: pointer;
+        }
+        .tab-btn.active {
+            background: linear-gradient(95deg, #2a3f6e, #1e2a4a);
+            color: #FFE6A3;
+        }
+        .panel { display: none; }
+        .panel.active-panel { display: block; }
+        .game-card, .referral-card, .community-card, .shop-card {
+            background: rgba(18, 25, 45, 0.8);
+            backdrop-filter: blur(12px);
+            border-radius: 40px;
+            padding: 20px;
+            border: 1px solid rgba(255, 215, 0, 0.2);
+        }
+        .coins {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 800;
+            background: linear-gradient(135deg, #FFE6A3, #FFB347);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 12px;
+            padding: 8px;
+            background-color: rgba(0,0,0,0.3);
+            border-radius: 60px;
+        }
+        .job-card {
+            background: rgba(0,0,0,0.4);
+            border-radius: 28px;
+            padding: 12px;
+            text-align: center;
+            margin-bottom: 12px;
+        }
+        .job-name { font-size: 1.3rem; font-weight: bold; color: #FFD966; }
+        .job-desc { color: #aaa; font-size: 0.7rem; margin-top: 4px; }
+        .progress-section {
+            background: rgba(0,0,0,0.4);
+            border-radius: 24px;
+            padding: 10px;
+            margin-bottom: 12px;
+        }
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            color: white;
+            font-size: 0.7rem;
+            margin-bottom: 5px;
+        }
+        .progress-bar {
+            background: #1e2a3a;
+            border-radius: 20px;
+            height: 10px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: linear-gradient(90deg, #3b82f6, #a855f7);
+            transition: width 0.3s;
+        }
+        .goal-hint {
+            color: #aaa;
+            font-size: 0.65rem;
+            text-align: center;
+            margin-top: 5px;
+        }
+        .click-btn {
+            width: 150px;
+            height: 150px;
+            margin: 15px auto;
+            background: radial-gradient(circle at 30% 25%, #ffb347, #e67e22);
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            border: none;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            transition: transform 0.05s linear;
+        }
+        .click-btn:active { transform: scale(0.96); }
+        .click-icon { font-size: 3rem; }
+        .click-text { font-size: 0.9rem; font-weight: bold; color: #2c1a0a; margin-top: 5px; }
+        .auto-card, .shop-item {
+            background: rgba(31, 42, 62, 0.8);
+            border-radius: 24px;
+            padding: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin: 10px 0;
+        }
+        .shop-item { flex-direction: column; text-align: center; }
+        .shop-item button { margin-top: 8px; }
+        button {
+            background: #f39c12;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        button:active { transform: scale(0.97); }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .reset-btn { background: #2c3e66; color: white; width: 100%; margin-top: 10px; }
+        .status {
+            text-align: center;
+            font-size: 0.65rem;
+            margin-top: 10px;
+            padding: 5px;
+            background: rgba(0,0,0,0.3);
+            border-radius: 40px;
+        }
+        .status.success { color: #2ecc71; }
+        .status.error { color: #e74c3c; }
+        .status.info { color: #7e8aa8; }
+        .referral-link-box {
+            background: #0f172a;
+            border-radius: 60px;
+            padding: 10px;
+            margin: 12px 0;
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .referral-url {
+            font-size: 0.65rem;
+            word-break: break-all;
+            background: #00000055;
+            padding: 5px 10px;
+            border-radius: 40px;
+            color: #ffd966;
+            flex: 1;
+        }
+        .copy-btn, .community-btn {
+            background: #4680ff;
+            border: none;
+            padding: 6px 14px;
+            border-radius: 40px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .community-btn { background: #2ecc71; width: 100%; margin-top: 8px; }
+        .stats-referral {
+            display: flex;
+            justify-content: space-between;
+            background: #00000044;
+            border-radius: 24px;
+            padding: 8px;
+            margin-top: 8px;
+            color: #FFFFFF;
+            font-size: 0.75rem;
+        }
+        .small-note { font-size: 0.6rem; color: #7e8aa8; margin-top: 6px; text-align: center; }
+        h3, h4 { color: #FFD966; font-size: 1rem; margin-bottom: 8px; }
+        .daily-bonus {
+            background: linear-gradient(95deg, #2a5f8a, #1e3a5f);
+            border-radius: 28px;
+            padding: 12px;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+        .click-upgrade-info { font-size: 0.7rem; color: #FFD966; text-align: center; margin: 5px 0; }
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(8px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 10000;
+        }
+        .modal-card {
+            background: rgba(18, 25, 45, 0.95);
+            border-radius: 48px;
+            padding: 28px 24px;
+            width: 85%;
+            max-width: 340px;
+            text-align: center;
+            border: 1px solid rgba(255,215,0,0.3);
+            box-shadow: 0 20px 35px rgba(0,0,0,0.5);
+        }
+        .modal-card h2 { color: #FFD966; margin-bottom: 16px; font-size: 1.5rem; }
+        .modal-card input {
+            width: 100%;
+            padding: 14px;
+            border-radius: 60px;
+            border: none;
+            background: #1e2a3a;
+            color: white;
+            text-align: center;
+            font-size: 1.1rem;
+            margin-bottom: 16px;
+        }
+        .modal-card button { background: #4680ff; width: 100%; padding: 12px; font-size: 1rem; }
+        .modal-card .random-btn { background: #2c3e66; margin-top: 8px; }
+        .vk-status {
+            font-size: 0.6rem;
+            text-align: center;
+            margin-top: 8px;
+            padding: 4px;
+            border-radius: 20px;
+            background: rgba(0,0,0,0.3);
+        }
+    </style>
+</head>
+<body class="level-1">
+<div class="app-container">
+    <div class="tabs">
+        <button class="tab-btn active" data-tab="game">📊 ИГРА</button>
+        <button class="tab-btn" data-tab="shop">🛒 МАГАЗИН</button>
+        <button class="tab-btn" data-tab="referral">🤝 РЕФЕРАЛЫ</button>
+        <button class="tab-btn" data-tab="community">⭐ БОНУС</button>
+    </div>
+
+    <!-- ИГРА -->
+    <div id="gamePanel" class="panel active-panel">
+        <div class="game-card">
+            <div class="coins">🪙 <span id="coinCount">0</span></div>
+            <div class="daily-bonus" id="dailyBonusBlock">
+                <span>🎁 Ежедневный бонус!</span>
+                <button id="claimDailyBtn" style="margin-left: 10px; padding: 4px 12px;">Забрать</button>
+                <div id="dailyTimer" class="small-note"></div>
+            </div>
+            <div class="job-card">
+                <div class="job-name" id="jobName">Раздатчик листовок</div>
+                <div class="job-desc" id="jobDesc">📄 +1 монета/клик</div>
+            </div>
+            <div class="click-upgrade-info" id="clickUpgradeInfo">💰 Доход за клик: +1</div>
+            <div class="progress-section">
+                <div class="progress-header">
+                    <span>📈 Следующий уровень</span>
+                    <span id="nextTarget">70 000</span>
+                </div>
+                <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+                <div class="goal-hint" id="goalHint">🎯 До повышения: 70 000 монет</div>
+            </div>
+            <div class="click-btn" id="clickBtn">
+                <div class="click-icon" id="clickIcon">📄</div>
+                <div class="click-text">РАБОТАТЬ</div>
+            </div>
+            <div class="auto-card">
+                <span>⚡ Автокликер</span>
+                <span id="autoStatus">❌</span>
+                <button id="buyAutoBtn">Купить за 35 000 🪙</button>
+            </div>
+            <button class="reset-btn" id="resetBtn">🔄 Сбросить карьеру</button>
+            <div class="status info" id="statusMsg">👤 Введите ник для начала</div>
+            <div class="vk-status" id="vkStatus">🔄 Проверка VK Bridge...</div>
+        </div>
+    </div>
+
+    <div id="shopPanel" class="panel">
+        <div class="shop-card">
+            <h3>🛒 Улучшение клика</h3>
+            <div class="small-note">Максимум: +10 монет за клик</div>
+            <div class="shop-item">
+                <span>💪 Улучшить клик (+1 монета)</span>
+                <span id="upgradeCost">Стоимость: 10 000 🪙</span>
+                <button id="upgradeClickBtn">Улучшить</button>
+                <div id="currentClickBonus" class="small-note">Текущий бонус: +1</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="referralPanel" class="panel">
+        <div class="referral-card">
+            <h3>🔗 Реферальная программа</h3>
+            <div class="small-note">Приглашай друзей — получай +10 000 монет!</div>
+            <div id="refAuthRequired" style="background:#1e2a4a; border-radius: 28px; padding: 16px; text-align:center;">
+                ⚠️ Сначала создайте профиль
+            </div>
+            <div id="refContent" style="display:none;">
+                <div class="referral-link-box">
+                    <span>🔗 Твоя ссылка:</span>
+                    <div class="referral-url" id="referralLinkDisplay">загрузка...</div>
+                    <button class="copy-btn" id="copyRefBtn">📋</button>
+                </div>
+                <div class="stats-referral"><span>👥 Приглашено друзей:</span><span id="refCountDisplay">0</span></div>
+                <div class="stats-referral"><span>💰 Заработано:</span><span id="refEarnedDisplay">0</span></div>
+                <h4>📜 История</h4>
+                <div id="refHistoryList" style="max-height:150px; overflow-y:auto;">Нет приглашённых</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="communityPanel" class="panel">
+        <div class="community-card">
+            <h3>⭐ Бонус за подписку</h3>
+            <div class="small-note">Подпишись на сообщество ВК и получи 15 000 монет!</div>
+            <div id="communityAuthRequired" style="background:#1e2a4a; border-radius: 28px; padding: 16px; text-align:center;">
+                ⚠️ Сначала создайте профиль
+            </div>
+            <div id="communityContent" style="display:none;">
+                <div style="text-align:center; margin:10px 0;">
+                    <a href="https://vk.com/club225572157" target="_blank" style="color:#FFD966;">📢 Подписаться на сообщество</a>
+                </div>
+                <div class="stats-referral"><span>🎁 Бонус:</span><span id="bonusClaimedBadge">❌ Не получен</span></div>
+                <button id="claimBonusBtn" class="community-btn">✅ Получить 15 000 монет</button>
+                <div class="small-note">После подписки нажмите кнопку</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ========== ПРАВИЛЬНАЯ ИНИЦИАЛИЗАЦИЯ VK BRIDGE (по документации) ==========
+    // Используем объект vkBridge (не bridge!)
+    
+    // Переменные игры
+    const VK_APP_ID = 54518812; // ЗАМЕНИТЕ НА ВАШ ID
+    
+    const LEVELS = [
+        { name: "Раздатчик листовок", threshold: 0, next: 70000, icon: "📄", bg: "level-1" },
+        { name: "Дворник", threshold: 70000, next: 270000, icon: "🧹", bg: "level-2" },
+        { name: "Грузчик", threshold: 270000, next: 1000000, icon: "📦", bg: "level-3" },
+        { name: "Работник склада", threshold: 1000000, next: 3000000, icon: "🏭", bg: "level-4" },
+        { name: "Строитель", threshold: 3000000, next: 7000000, icon: "🏗️", bg: "level-5" },
+        { name: "Офисный работник", threshold: 7000000, next: 20000000, icon: "💼", bg: "level-6" },
+        { name: "Прораб", threshold: 20000000, next: 35000000, icon: "👷", bg: "level-7" },
+        { name: "Управляющий", threshold: 35000000, next: 60000000, icon: "👔", bg: "level-8" },
+        { name: "Директор", threshold: 60000000, next: 100000000, icon: "🎩", bg: "level-9" },
+        { name: "Депутат", threshold: 100000000, next: Infinity, icon: "🏛️", bg: "level-10" }
+    ];
+
+    let coins = 0, autoOwned = false, autoInterval = null, userId = null, userName = null, clickBonus = 1;
+    let referralData = { invited: [], earnedBonus: 0 };
+    let previousLevel = -1;
+    let lastClickTime = 0, clickCount = 0, suspiciousActivity = false;
+    let currentVKUserId = null;
+
+    // DOM
+    const coinSpan = document.getElementById("coinCount");
+    const jobNameSpan = document.getElementById("jobName");
+    const jobDescSpan = document.getElementById("jobDesc");
+    const nextTargetSpan = document.getElementById("nextTarget");
+    const progressFill = document.getElementById("progressFill");
+    const goalHintSpan = document.getElementById("goalHint");
+    const clickIcon = document.getElementById("clickIcon");
+    const clickBtn = document.getElementById("clickBtn");
+    const autoStatusSpan = document.getElementById("autoStatus");
+    const buyAutoBtn = document.getElementById("buyAutoBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const statusSpan = document.getElementById("statusMsg");
+    const refAuthRequired = document.getElementById("refAuthRequired");
+    const refContent = document.getElementById("refContent");
+    const referralLinkDisplay = document.getElementById("referralLinkDisplay");
+    const copyRefBtn = document.getElementById("copyRefBtn");
+    const refCountDisplay = document.getElementById("refCountDisplay");
+    const refEarnedDisplay = document.getElementById("refEarnedDisplay");
+    const refHistoryList = document.getElementById("refHistoryList");
+    const communityAuthRequired = document.getElementById("communityAuthRequired");
+    const communityContent = document.getElementById("communityContent");
+    const claimBonusBtn = document.getElementById("claimBonusBtn");
+    const bonusClaimedBadge = document.getElementById("bonusClaimedBadge");
+    const upgradeClickBtn = document.getElementById("upgradeClickBtn");
+    const upgradeCostSpan = document.getElementById("upgradeCost");
+    const currentClickBonusSpan = document.getElementById("currentClickBonus");
+    const claimDailyBtn = document.getElementById("claimDailyBtn");
+    const dailyTimerSpan = document.getElementById("dailyTimer");
+    const vkStatusSpan = document.getElementById("vkStatus");
+
+    function setStatus(text, type = "info") { statusSpan.innerHTML = text; statusSpan.className = `status ${type}`; }
+    function setVkStatus(text, isError = false) {
+        if (vkStatusSpan) {
+            vkStatusSpan.innerHTML = text;
+            vkStatusSpan.style.color = isError ? "#e74c3c" : "#2ecc71";
+        }
+    }
+    function updateBackground(levelIdx) { document.body.className = LEVELS[levelIdx].bg; }
+    function generateRandomId() { return "user_" + Date.now() + "_" + Math.random().toString(36).substr(2, 8); }
+    function generateRandomNick() {
+        const prefixes = ["Мастер", "Лорд", "Кликер", "Босс", "Герой", "Легенда", "Профи", "Король"];
+        const suffixes = ["777", "2025", "Pro", "X", "Z", "Star", "Win"];
+        return prefixes[Math.floor(Math.random() * prefixes.length)] + suffixes[Math.floor(Math.random() * suffixes.length)] + Math.floor(Math.random() * 100);
+    }
+
+    // ========== VK BRIDGE ИНИЦИАЛИЗАЦИЯ (ПО ДОКУМЕНТАЦИИ) ==========
+    // ВАЖНО: используем объект vkBridge (не bridge!)
+    function initVKBridge() {
+        if (typeof vkBridge !== 'undefined') {
+            setVkStatus("🔄 Вызов VKWebAppInit...");
+            // Отправляем событие инициализации нативному клиенту
+            vkBridge.send("VKWebAppInit", {})
+                .then(() => {
+                    setVkStatus("✅ VK Bridge инициализирован успешно");
+                    // Получаем данные пользователя
+                    return vkBridge.send("VKWebAppGetUserInfo", {});
+                })
+                .then(user => {
+                    if (user && user.id) {
+                        currentVKUserId = user.id;
+                        console.log("VK User ID:", currentVKUserId);
+                        processReferralBonus();
+                        updateReferralLinkDisplay();
+                    }
+                })
+                .catch(error => {
+                    console.error("VK Bridge ошибка:", error);
+                    setVkStatus("⚠️ VK Bridge ошибка, приложение работает в офлайн-режиме", true);
+                });
+        } else {
+            setVkStatus("⚠️ VK Bridge не загружен, офлайн-режим", true);
+        }
+    }
+
+    // Запускаем инициализацию сразу после загрузки скрипта
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', initVKBridge);
+    } else {
+        initVKBridge();
+    }
+
+    // ========== РЕФЕРАЛЬНАЯ СИСТЕМА ==========
+    function getReferrerFromURL() {
+        const urlParams = new URLSearchParams(window.location.search);
+        const ref = urlParams.get('ref');
+        return ref && ref !== 'null' && ref !== 'undefined' ? ref : null;
+    }
+    
+    function getVKReferralLink(userId) {
+        if (!userId) return null;
+        return `https://vk.com/app${VK_APP_ID}?ref=${userId}`;
+    }
+    
+    async function updateReferralLinkDisplay() {
+        if (!currentVKUserId) {
+            if (referralLinkDisplay) referralLinkDisplay.innerText = "Авторизуйтесь в VK для получения ссылки";
+            return;
+        }
+        const link = getVKReferralLink(currentVKUserId);
+        if (referralLinkDisplay) referralLinkDisplay.innerText = link;
+    }
+    
+    async function processReferralBonus() {
+        if (!currentVKUserId) return;
+        const referrerId = getReferrerFromURL();
+        if (!referrerId) return;
+        if (referrerId === currentVKUserId.toString()) return;
+        
+        const bonusKey = `referral_bonus_claimed_${currentVKUserId}`;
+        if (localStorage.getItem(bonusKey)) return;
+        
+        let referrerCoins = parseInt(localStorage.getItem(`clicker_coins_${referrerId}`) || "0");
+        referrerCoins += 10000;
+        localStorage.setItem(`clicker_coins_${referrerId}`, referrerCoins);
+        localStorage.setItem(bonusKey, 'claimed');
+        
+        const allRef = JSON.parse(localStorage.getItem("ref_data") || "{}");
+        if (!allRef[referrerId]) allRef[referrerId] = { invited: [], earnedBonus: 0 };
+        if (!allRef[referrerId].invited.includes(currentVKUserId.toString())) {
+            allRef[referrerId].invited.push(currentVKUserId.toString());
+            allRef[referrerId].earnedBonus += 10000;
+            localStorage.setItem("ref_data", JSON.stringify(allRef));
+        }
+        
+        setStatus(`🎉 Вы перешли по приглашению! Ваш друг получил +10 000 монет.`, "success");
+    }
+    
+    function giveReferralBonusToReferrer(referrerId, newUserId) {
+        if (!referrerId || referrerId === newUserId) return false;
+        try {
+            const allRef = JSON.parse(localStorage.getItem("ref_data") || "{}");
+            let referrerData = allRef[referrerId];
+            if (!referrerData) referrerData = { invited: [], earnedBonus: 0 };
+            if (referrerData.invited.includes(newUserId)) return false;
+            referrerData.invited.push(newUserId);
+            referrerData.earnedBonus = (referrerData.earnedBonus || 0) + 10000;
+            allRef[referrerId] = referrerData;
+            localStorage.setItem("ref_data", JSON.stringify(allRef));
+            let referrerCoins = parseInt(localStorage.getItem(`clicker_coins_${referrerId}`) || "0");
+            referrerCoins += 10000;
+            localStorage.setItem(`clicker_coins_${referrerId}`, referrerCoins);
+            if (userId === referrerId) {
+                referralData = referrerData;
+                updateReferralUI();
+                coins = referrerCoins;
+                updateUI();
+                setStatus(`🎉 +10 000 монет за приглашение друга!`, "success");
+            }
+            return true;
+        } catch(e) { console.error("Referral error:", e); return false; }
+    }
+
+    // ---------- ПРОФИЛЬ ----------
+    function createProfileFromModal(nick, referrerId) {
+        userId = generateRandomId();
+        userName = nick;
+        localStorage.setItem(`user_name_${userId}`, userName);
+        localStorage.setItem("current_user", JSON.stringify({ id: userId, name: userName }));
+        referralData = { invited: [], earnedBonus: 0 };
+        saveReferral();
+        if (referrerId && referrerId !== userId) {
+            giveReferralBonusToReferrer(referrerId, userId);
+            setStatus(`🎉 Вы перешли по приглашению! Бонус получил ваш друг.`, "success");
+        }
+        loadGame();
+        updateCommunityUI();
+        if(refAuthRequired) refAuthRequired.style.display = "none";
+        if(refContent) refContent.style.display = "block";
+        if(communityAuthRequired) communityAuthRequired.style.display = "none";
+        if(communityContent) communityContent.style.display = "block";
+        setStatus(`✅ Добро пожаловать, ${userName}!`, "success");
+        updateReferralUI();
+        checkDailyBonus();
+    }
+
+    function loadSavedProfile() {
+        const saved = localStorage.getItem("current_user");
+        if (saved) {
+            try {
+                const data = JSON.parse(saved);
+                userId = data.id;
+                userName = data.name;
+                if(refAuthRequired) refAuthRequired.style.display = "none";
+                if(refContent) refContent.style.display = "block";
+                if(communityAuthRequired) communityAuthRequired.style.display = "none";
+                if(communityContent) communityContent.style.display = "block";
+                loadGame();
+                loadReferral();
+                updateCommunityUI();
+                updateReferralUI();
+                checkDailyBonus();
+                setStatus(`👋 С возвращением, ${userName}!`, "success");
+                return true;
+            } catch(e) { console.error("Load profile error:", e); }
+        }
+        return false;
+    }
+
+    function logout() {
+        if(confirm("Выйти из профиля? Прогресс сохранится при следующем входе.")) {
+            localStorage.removeItem("current_user");
+            userId = null; userName = null; coins = 0; autoOwned = false; clickBonus = 1;
+            if(autoInterval) clearInterval(autoInterval);
+            autoInterval = null;
+            if(refAuthRequired) refAuthRequired.style.display = "block";
+            if(refContent) refContent.style.display = "none";
+            if(communityAuthRequired) communityAuthRequired.style.display = "block";
+            if(communityContent) communityContent.style.display = "none";
+            updateUI();
+            setStatus("👤 Вы вышли из профиля", "info");
+            showNicknameModal();
+        }
+    }
+
+    // ---------- МОДАЛЬНОЕ ОКНО ----------
+    function showNicknameModal() {
+        const existing = document.querySelector('.modal-overlay');
+        if(existing) existing.remove();
+        const referrerId = getReferrerFromURL();
+        const modal = document.createElement('div');
+        modal.className = 'modal-overlay';
+        modal.innerHTML = `
+            <div class="modal-card">
+                <h2>🎮 Привет!</h2>
+                <input type="text" id="modalNickInput" placeholder="Введите ваш ник" maxlength="20">
+                <button id="modalStartBtn">🚀 Начать игру</button>
+                <button id="modalRandomBtn" class="random-btn">🎲 Случайный ник</button>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        const nickInput = document.getElementById('modalNickInput');
+        const startBtn = document.getElementById('modalStartBtn');
+        const randomBtn = document.getElementById('modalRandomBtn');
+        randomBtn.onclick = () => { nickInput.value = generateRandomNick(); };
+        startBtn.onclick = () => {
+            let nick = nickInput.value.trim();
+            if (!nick) nick = generateRandomNick();
+            createProfileFromModal(nick, referrerId);
+            modal.remove();
+        };
+        nickInput.focus();
+    }
+
+    // ---------- ИГРОВАЯ ЛОГИКА ----------
+    function saveGame() {
+        if(userId) {
+            localStorage.setItem(`clicker_coins_${userId}`, coins.toString());
+            localStorage.setItem(`clicker_auto_${userId}`, autoOwned ? "1" : "0");
+            localStorage.setItem(`clicker_bonus_${userId}`, clickBonus.toString());
+        }
+    }
+    function loadGame() {
+        if(userId) {
+            coins = parseInt(localStorage.getItem(`clicker_coins_${userId}`) || "0");
+            autoOwned = localStorage.getItem(`clicker_auto_${userId}`) === "1";
+            clickBonus = parseInt(localStorage.getItem(`clicker_bonus_${userId}`) || "1");
+            if(clickBonus > 10) clickBonus = 10;
+        } else {
+            coins = 0; autoOwned = false; clickBonus = 1;
+        }
+        updateUI();
+        if(autoOwned && !autoInterval) startAuto();
+    }
+    function getLevelIndex() {
+        if(coins >= 100000000) return 9;
+        if(coins >= 60000000) return 8;
+        if(coins >= 35000000) return 7;
+        if(coins >= 20000000) return 6;
+        if(coins >= 7000000) return 5;
+        if(coins >= 3000000) return 4;
+        if(coins >= 1000000) return 3;
+        if(coins >= 270000) return 2;
+        if(coins >= 70000) return 1;
+        return 0;
+    }
+    function updateUI() {
+        const idx = getLevelIndex();
+        const lvl = LEVELS[idx];
+        jobNameSpan.innerHTML = `${lvl.icon} ${lvl.name}`;
+        jobDescSpan.innerHTML = `${lvl.icon} +${clickBonus} монет/клик`;
+        clickIcon.innerHTML = lvl.icon;
+        coinSpan.innerText = coins.toLocaleString('ru-RU');
+        updateBackground(idx);
+        if (idx !== previousLevel && previousLevel !== -1) setStatus(`🎉 Поздравляем! Вы достигли уровня ${lvl.name}!`, "success");
+        previousLevel = idx;
+        if(lvl.next !== Infinity) {
+            let p = ((coins - lvl.threshold) / (lvl.next - lvl.threshold)) * 100;
+            p = Math.min(100, Math.max(0, p));
+            progressFill.style.width = `${p}%`;
+            nextTargetSpan.innerText = lvl.next.toLocaleString('ru-RU');
+            let rem = lvl.next - coins;
+            goalHintSpan.innerHTML = `🎯 До повышения: ${rem > 0 ? rem.toLocaleString('ru-RU') : 0} монет`;
+        } else {
+            progressFill.style.width = "100%";
+            nextTargetSpan.innerText = "БЕСКОНЕЧНОСТЬ";
+            goalHintSpan.innerHTML = "🏆 Вы достигли вершины!";
+        }
+        autoStatusSpan.innerHTML = autoOwned ? "✅ Активен" : "❌";
+        buyAutoBtn.disabled = autoOwned;
+        currentClickBonusSpan.innerHTML = `Текущий бонус: +${clickBonus}`;
+        upgradeCostSpan.innerHTML = `Стоимость: 10000 🪙`;
+        upgradeClickBtn.disabled = clickBonus >= 10;
+    }
+    function checkAntiCheat() {
+        const now = Date.now();
+        if(now - lastClickTime < 50) { clickCount++; if(clickCount > 20) { suspiciousActivity = true; setStatus("⚠️ Подозрительная активность!", "error"); return false; } } 
+        else { clickCount = 0; }
+        lastClickTime = now;
+        return !suspiciousActivity;
+    }
+    function addCoins(amount) {
+        if(suspiciousActivity) { setStatus("⚠️ Режим защиты активирован", "error"); return; }
+        coins += amount;
+        updateUI();
+        saveGame();
+        checkDailyBonus();
+    }
+    function addCoinsClick() { if(!userId) { showNicknameModal(); return; } if(!checkAntiCheat()) return; addCoins(clickBonus); showCoinEffect(); }
+    function startAuto() { if(autoInterval) clearInterval(autoInterval); if(autoOwned) autoInterval = setInterval(() => { if(!suspiciousActivity && userId) addCoins(3); }, 1000); }
+    function buyAuto() { if(!userId) { showNicknameModal(); return; } if(autoOwned) return; if(coins >= 35000) { coins -= 35000; autoOwned = true; saveGame(); updateUI(); startAuto(); setStatus("✅ Автокликер куплен!", "success"); } else setStatus(`❌ Нужно 35 000`, "error"); }
+    function upgradeClick() { if(!userId) { showNicknameModal(); return; } if(clickBonus >= 10) { setStatus("❌ Максимальный бонус!", "error"); return; } if(coins >= 10000) { coins -= 10000; clickBonus++; saveGame(); updateUI(); setStatus(`✅ Улучшение до +${clickBonus}!`, "success"); } else setStatus(`❌ Нужно 10000 монет`, "error"); }
+    
+    // ---------- ЕЖЕДНЕВНЫЙ БОНУС ----------
+    function checkDailyBonus() {
+        if(!userId) return;
+        const lastClaim = localStorage.getItem(`daily_bonus_${userId}`);
+        const today = new Date().toDateString();
+        if(lastClaim === today) {
+            if(claimDailyBtn) claimDailyBtn.disabled = true;
+            if(dailyTimerSpan) dailyTimerSpan.innerHTML = "🎁 Бонус уже получен сегодня! Возвращайтесь завтра.";
+        } else {
+            if(claimDailyBtn) claimDailyBtn.disabled = false;
+            if(dailyTimerSpan) dailyTimerSpan.innerHTML = "🎁 Нажмите, чтобы получить 1000 монет!";
+        }
+    }
+    function claimDailyBonus() {
+        if(!userId) { showNicknameModal(); return; }
+        const lastClaim = localStorage.getItem(`daily_bonus_${userId}`);
+        const today = new Date().toDateString();
+        if(lastClaim === today) { setStatus("❌ Бонус уже получен сегодня!", "error"); return; }
+        localStorage.setItem(`daily_bonus_${userId}`, today);
+        addCoins(1000);
+        setStatus("🎁 +1000 монет за ежедневный бонус!", "success");
+        checkDailyBonus();
+    }
+    
+    function resetGame() { if(!userId) { showNicknameModal(); return; } if(confirm("Сбросить прогресс?")) { coins = 0; autoOwned = false; clickBonus = 1; if(autoInterval) clearInterval(autoInterval); autoInterval = null; saveGame(); updateUI(); setStatus("🔄 Прогресс сброшен", "success"); } }
+
+    // ---------- РЕФЕРАЛЫ ----------
+    function saveReferral() { if(!userId) return; const all = JSON.parse(localStorage.getItem("ref_data") || "{}"); all[userId] = referralData; localStorage.setItem("ref_data", JSON.stringify(all)); }
+    function loadReferral() { if(!userId) return; const all = JSON.parse(localStorage.getItem("ref_data") || "{}"); referralData = all[userId] || { invited: [], earnedBonus: 0 }; updateReferralUI(); }
+    function updateReferralUI() {
+        if(!userId) return;
+        refCountDisplay.innerText = referralData.invited.length;
+        refEarnedDisplay.innerText = referralData.earnedBonus.toLocaleString();
+        if(refHistoryList) {
+            if(referralData.invited.length === 0) refHistoryList.innerHTML = "Нет приглашённых";
+            else {
+                refHistoryList.innerHTML = "";
+                referralData.invited.forEach(() => {
+                    const div = document.createElement("div");
+                    div.className = "ref-item";
+                    div.innerHTML = `<span>👤 Приглашённый друг</span><span>✅ +10000</span>`;
+                    refHistoryList.appendChild(div);
+                });
+            }
+        }
+        const refId = currentVKUserId || userId;
+        const link = `https://vk.com/app${VK_APP_ID}?ref=${refId}`;
+        if(referralLinkDisplay) referralLinkDisplay.innerText = link;
+    }
+
+    // ---------- БОНУС ЗА ПОДПИСКУ ----------
+    function hasBonus() { return userId && localStorage.getItem(`comm_bonus_${userId}`) === "true"; }
+    function setBonus() { localStorage.setItem(`comm_bonus_${userId}`, "true"); if(bonusClaimedBadge) bonusClaimedBadge.innerHTML = "✅ Получен"; }
+    function updateCommunityUI() {
+        if(!userId) return;
+        if(hasBonus()) { if(bonusClaimedBadge) bonusClaimedBadge.innerHTML = "✅ Получен"; if(claimBonusBtn) claimBonusBtn.disabled = true; } 
+        else { if(bonusClaimedBadge) bonusClaimedBadge.innerHTML = "❌ Не получен"; if(claimBonusBtn) claimBonusBtn.disabled = false; }
+    }
+    function claimVkBonus() { if(!userId) { showNicknameModal(); return; } if(hasBonus()) { setStatus("Бонус уже получен!", "error"); return; } if(confirm("Вы подписались на сообщество ВК? Нажмите Да, чтобы получить 15 000 монет!")) { addCoins(15000); setBonus(); updateCommunityUI(); setStatus("🎉 +15 000 монет за подписку!", "success"); } }
+
+    function showCoinEffect() {
+        const div = document.createElement("div");
+        div.innerText = `+${clickBonus}🪙`;
+        div.style.position = "fixed";
+        div.style.left = "50%";
+        div.style.bottom = "30%";
+        div.style.transform = "translateX(-50%)";
+        div.style.fontSize = "1.3rem";
+        div.style.fontWeight = "bold";
+        div.style.color = "#FFD700";
+        div.style.pointerEvents = "none";
+        div.style.zIndex = "9999";
+        div.style.transition = "all 0.4s ease-out";
+        document.body.appendChild(div);
+        setTimeout(() => { div.style.opacity = "0"; div.style.transform = "translateX(-50%) translateY(-50px)"; }, 10);
+        setTimeout(() => div.remove(), 500);
+        if(navigator.vibrate) navigator.vibrate(15);
+    }
+
+    // Обработчики
+    clickBtn.addEventListener("click", (e) => { e.preventDefault(); addCoinsClick(); });
+    clickBtn.addEventListener("touchstart", (e) => { e.preventDefault(); addCoinsClick(); }, { passive: false });
+    buyAutoBtn.addEventListener("click", buyAuto);
+    resetBtn.addEventListener("click", resetGame);
+    if(copyRefBtn) copyRefBtn.addEventListener("click", () => { if(referralLinkDisplay.innerText) { navigator.clipboard.writeText(referralLinkDisplay.innerText); setStatus("Ссылка скопирована!", "success"); } });
+    if(upgradeClickBtn) upgradeClickBtn.addEventListener("click", upgradeClick);
+    if(claimDailyBtn) claimDailyBtn.addEventListener("click", claimDailyBonus);
+    if(claimBonusBtn) claimBonusBtn.addEventListener("click", claimVkBonus);
+
+    // Переключение вкладок
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+            document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+            btn.classList.add("active");
+            const tab = btn.getAttribute("data-tab");
+            document.getElementById("gamePanel").classList.toggle("active-panel", tab === "game");
+            document.getElementById("shopPanel").classList.toggle("active-panel", tab === "shop");
+            document.getElementById("referralPanel").classList.toggle("active-panel", tab === "referral");
+            document.getElementById("communityPanel").classList.toggle("active-panel", tab === "community");
+            if(tab === "referral" && userId) updateReferralUI();
+        });
+    });
+
+    // Кнопка выхода
+    const logoutBtn = document.createElement("button");
+    logoutBtn.textContent = "🚪 Выйти из профиля";
+    logoutBtn.style.cssText = "background:#e74c3c; color:white; margin-top:10px; padding:8px; border-radius:40px; width:100%; border:none; cursor:pointer;";
+    logoutBtn.onclick = () => logout();
+    document.querySelector(".game-card").appendChild(logoutBtn);
+
+    if(!loadSavedProfile()) { showNicknameModal(); }
+</script>
+</body>
+</html>
